@@ -4,7 +4,7 @@
 // usually show it first as broad, buy-dominated flow pushing the curve up
 // over a couple of minutes -- not as one wallet's vertical spike. So this bot
 // only buys a coin after it passes the same selectivity + velocity gates on
-// two separate scans at least 20 slots apart (persistence, not a print), sizes
+// two separate scans at least 58 slots apart (persistence, not a print), sizes
 // in with a few capped buys while the entry zone holds, then lets staged
 // take-profits and a trailing stop harvest the move while a hard stop, a
 // stall exit and a max-hold cut the losers. A small filler sleeve of paced
@@ -28,29 +28,29 @@ export const P = {
   minBuyers: 25, // distinct buyers inside the flow window
   minBuyShare: 0.6, // buy SOL / (buy + sell SOL) inside the window
   maxTopBuyerShare: 0.3, // largest single buyer / buy SOL in the window
-  minVelocity: 1.35, // price now / price one flow window ago
+  minVelocity: 1.3, // price now / price one flow window ago
   minAgeSlots: 20, // ignore the first prints after creation
   maxAgeSlots: 6000, // stale coins rarely start a fresh run
   // two-scan persistence
-  scanGapSlots: 20, // second scan must be at least this much later
+  scanGapSlots: 58, // second scan must be at least this much later
   maxInterScanRun: 1.35, // price may not go vertical between scans
   minInterScanHold: 0.92, // ... nor fall apart between scans
   scanExpirySlots: 400, // a first scan older than this is forgotten
   // sizing: each buy is capped by the harness at 1% of real reserve
   maxMainConcurrent: 4, // of 5 position slots; one stays free for filler
-  scaleInBuys: 3, // total buys per main coin, first included
+  scaleInBuys: 2, // total buys per main coin, first included
   scaleInWindowSlots: 90, // scale-ins only soon after the first buy
   scaleInMaxRun: 1.3, // ... and only while price is near the entry zone
   maxCoinCostSol: 1.8, // hard cap on SOL spent per main coin
   // exits, as multiples of average entry price
-  slice1At: 1.5, slice1Frac: 0.25, // sell 25% at 1.5x
+  slice1At: 1.4, slice1Frac: 0.25, // sell 25% at 1.4x
   slice2At: 2.8, slice2Frac: 0.4, // sell 40% of the rest at 2.8x
   trailArmAt: 1.15, trailDrop: 0.18, // trailing stop once up 15%
-  stopAt: 0.88, // hard stop at -12%
+  stopAt: 0.92, // hard stop at -8%: these entries either run or they do not
   stallSlots: 700, // no new peak for this long: leave
-  maxHoldSlots: 2400, // absolute max hold for a main coin
+  maxHoldSlots: 800, // absolute max hold for a main coin
   // portfolio-level brakes
-  profitLockSol: 10.6, // equity above this: no new main entries
+  profitLockSol: 10.35, // equity above this: no new main entries
   lossBrakeSol: 8.6, // equity below this: no new main entries either
   // filler sleeve: paced tiny round trips for the coin-count guardrail
   fillerSol: 0.013, // just above the 0.01 SOL round-trip floor
