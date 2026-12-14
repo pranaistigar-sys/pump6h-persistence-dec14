@@ -193,10 +193,10 @@ export class PersistenceLockBot {
     if (!w || !curve || curve.complete) return 0;
     const reserve = this.reserveSol(state, mint);
     if (reserve < P.minReserveSol || reserve > P.maxReserveSol) return 0;
-    if (w.createdSlot !== null) {
-      const age = slot - w.createdSlot;
-      if (age < P.minAgeSlots || age > P.maxAgeSlots) return 0;
-    }
+    // the harness rejects buys on mints whose CreateEvent it never delivered
+    if (w.createdSlot === null) return 0;
+    const age = slot - w.createdSlot;
+    if (age < P.minAgeSlots || age > P.maxAgeSlots) return 0;
     const from = slot - P.flowSlots;
     let buySol = 0;
     let sellSol = 0;
@@ -349,7 +349,14 @@ export class PersistenceLockBot {
       }
       const tokens = held.token_amount;
       const sellFrac = (frac: number): void => {
-        const amount = (tokens * BigInt(Math.round(frac * 1000))) / 1000n;
+        // a sell paying out more than the real reserve is rejected outright,
+        // so shrink the slice until its rough gross fits inside the reserve
+        const grossSol = (Number(tokens) * price * frac) / 1e9;
+        const reserve = this.reserveSol(state, mint);
+        if (reserve > 0 && grossSol > reserve * 0.9) {
+          frac *= (reserve * 0.9) / grossSol;
+        }
+        const amount = (tokens * BigInt(Math.max(1, Math.round(frac * 1000)))) / 1000n;
         if (amount > 0n) {
           orders.push({ side: 'sell', mint, token_amount: amount, max_slippage_bps: 6000 });
           pos.sellPending = true;
@@ -412,6 +419,7 @@ export class PersistenceLockBot {
       const mint = e.mint;
       if (this.everFiller.has(mint) || this.everMain.has(mint)) continue;
       if (state.positions.has(mint) || pending.has(mint)) continue;
+      if (this.watch.get(mint)?.createdSlot == null) continue;
       const reserve = this.reserveSol(state, mint);
       if (reserve >= P.fillerMinReserveSol && reserve > bestReserve) {
         best = mint;
